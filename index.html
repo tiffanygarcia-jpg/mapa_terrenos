@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Mapa interactivo y dashboard de comparación de terrenos en el cantón Cuenca, Azuay." />
+  <title>Terrenos Cuenca | Mapa y análisis interactivo</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root{--bg:#f4f4f5;--surface:#fff;--ink:#1c2d51;--muted:#6f6f6f;--line:#e2e2e2;--blue:#1c2d51;--blue2:#e9edf4;--teal:#a41916;--green:#286447;--amber:#b87921;--red:#a41916;--shadow:0 10px 28px rgba(28,45,81,.08);--radius:18px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+    button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:1500px;margin:0 auto;padding:24px}
+    .hero{background:linear-gradient(120deg,#10294b,#174b79 55%,#0f766e);color:#fff;padding:28px 30px;border-radius:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .hero:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #ffffff25;border-radius:50%;right:-90px;top:-170px;box-shadow:0 0 0 35px #ffffff0b,0 0 0 75px #ffffff08}
+    .eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.16em;color:#b7d4f3;font-weight:800}.hero h1{font-size:clamp(1.6rem,3vw,2.5rem);margin:8px 0 8px;line-height:1.12;max-width:850px}.hero p{margin:0;color:#d7e7f7;max-width:850px}.hero-foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{border:1px solid #ffffff40;background:#ffffff16;color:#f8fbff;padding:7px 11px;border-radius:99px;font-size:.8rem}
+    .section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:28px 2px 12px}.section-title h2{font-size:1.2rem;margin:0}.section-title p{margin:2px 0 0;color:var(--muted);font-size:.87rem}.subtle{color:var(--muted);font-size:.84rem}
+    .grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:18px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.kpi{padding:16px 17px;min-height:104px}.kpi .label{font-size:.78rem;color:var(--muted);font-weight:650}.kpi .value{font-size:clamp(1.15rem,2vw,1.65rem);font-weight:800;letter-spacing:-.03em;margin-top:8px}.kpi .hint{font-size:.73rem;color:#8492a6;margin-top:1px}
+    .filters{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:10px;padding:14px}.filter label{display:block;font-size:.76rem;color:var(--muted);font-weight:750;margin:0 0 6px}.filter select,.filter input[type=search],.filter input[type=number]{width:100%;border:1px solid #d7e0ec;border-radius:10px;padding:10px 11px;background:#fff;color:var(--ink);outline:none}.filter select:focus,.filter input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}.filter .range-row{display:flex;align-items:center;gap:8px}.filter input[type=range]{width:100%;accent-color:var(--blue)}.filter output{font-size:.74rem;color:var(--muted);white-space:nowrap}.filter-actions{display:flex;align-items:end;gap:8px}.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:750}.btn-primary{background:var(--blue);color:#fff}.btn-light{background:#eaf1fb;color:#244366}.btn:hover{filter:brightness(.97)}
+    .map-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr);gap:14px}.map-card{overflow:hidden}.map-head{padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}.map-head h3,.panel h3{margin:0;font-size:1rem}.map-head span{font-size:.76rem;color:var(--muted)}#map{height:570px;width:100%;background:#e8eff7}.map-legend{display:flex;flex-wrap:wrap;gap:12px;padding:11px 17px;color:var(--muted);font-size:.76rem;border-top:1px solid var(--line)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}.map-note{padding:10px 16px;background:#f8fbff;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem}
+    .side{display:flex;flex-direction:column;gap:14px}.panel{padding:17px}.panel p{font-size:.84rem;color:var(--muted);margin:7px 0}.parish-name{font-size:1.35rem;font-weight:850;margin:7px 0}.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mini{background:#f4f8fd;padding:10px;border-radius:12px}.mini span{display:block;color:var(--muted);font-size:.72rem}.mini b{font-size:1.05rem}.outside{background:#fff8e8;border:1px solid #f4d9a2;padding:13px;border-radius:14px;color:#764d06}.outside strong{display:block;margin-bottom:3px}.parish-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.parish-chip{border:1px solid var(--line);border-radius:99px;padding:6px 10px;background:#fff;color:#334155;font-size:.76rem}.parish-chip.active{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
+    .charts{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-card{padding:16px;min-height:310px}.chart-card h3{margin:0 0 8px;font-size:.94rem}.chart-wrap{height:250px;position:relative}.stats-shell{padding:17px}.stats-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}.stats-toolbar h3{margin:0;font-size:1rem}.stats-toolbar p{margin:5px 0 0;color:var(--muted);font-size:.82rem;max-width:760px}.stats-control{min-width:220px}.stats-control label{display:block;color:var(--muted);font-size:.75rem;font-weight:750;margin-bottom:6px}.stats-control select{width:100%;padding:9px 11px;border:1px solid #d7e0ec;border-radius:10px;background:#fff;color:var(--ink)}.stats-subtitle{font-size:.83rem;margin:18px 0 7px}.stats-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}.stats-table{border-collapse:collapse;width:100%;min-width:1020px;font-size:.78rem}.stats-table th,.stats-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.stats-table th:first-child,.stats-table td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;font-weight:750}.stats-table th{color:#5c6d84;background:#f7f9fc;text-transform:uppercase;font-size:.68rem;letter-spacing:.035em}.stats-table tr:last-child td{border-bottom:0}.stats-note{margin:12px 0 0;padding:11px 13px;border-radius:11px;background:#f2f7fd;color:#53657b;font-size:.78rem;line-height:1.5}.frequency-card{margin-top:14px;padding:16px}.frequency-card .chart-wrap{height:290px}.leaflet-container{background:radial-gradient(ellipse at 52% 48%,#e8f2fb 0%,#f6f9fc 72%,#f9fbfd 100%)}.rank-table,.data-table{width:100%;border-collapse:collapse;font-size:.82rem}.rank-table th,.rank-table td,.data-table th,.data-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.rank-table th,.data-table th{color:#5c6d84;font-size:.73rem;text-transform:uppercase;letter-spacing:.04em;background:#f7f9fc;position:sticky;top:0}.rank-table tr:hover,.data-table tr:hover{background:#f8fbff}.score{display:inline-flex;min-width:48px;justify-content:center;border-radius:99px;padding:4px 8px;background:#e1f6e9;color:#166534;font-weight:800}.rank-list{overflow:auto}.table-card{padding:0;overflow:hidden}.table-top{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.table-top h3{margin:0;font-size:1rem}.table-scroll{overflow:auto;max-height:540px}.link{color:#2563eb;font-weight:750;text-decoration:none}.link:hover{text-decoration:underline}.tag{display:inline-block;background:#eef4fb;color:#41566f;border-radius:99px;padding:3px 7px;font-size:.72rem}.tag.warn{background:#fff4dd;color:#985d00}.tag.good{background:#e7f7ed;color:#146c37}.pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--muted);font-size:.8rem}.pager button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px}.no-data{padding:18px;color:var(--muted);text-align:center}.source-box{padding:15px 17px;color:var(--muted);font-size:.78rem;line-height:1.55}.source-box a{color:#2563eb}.footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#7a8798;font-size:.76rem;padding:18px 3px 4px}.embed-box{display:none;white-space:pre-wrap;word-break:break-all;background:#0d1b2f;color:#d5e7ff;border-radius:10px;padding:12px;font:12px/1.5 ui-monospace,monospace;margin-top:10px}
+    .leaflet-tooltip.parish-tip{background:#10294b;color:white;border:0;border-radius:8px;box-shadow:none;font-weight:750;padding:4px 7px}.leaflet-popup-content-wrapper{border-radius:12px}.map-status{padding:9px 14px;color:#78510b;background:#fff8e8;border-top:1px solid #f3dfb7;font-size:.78rem;display:none}
+    @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:repeat(3,1fr)}.map-layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side .panel:last-child{grid-column:1/-1}}
+    @media(max-width:700px){.wrap{padding:12px}.hero{padding:21px;border-radius:18px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.side{display:flex}#map{height:440px}.map-head{align-items:flex-start;flex-direction:column}.section-title{align-items:flex-start;flex-direction:column}.kpi{min-height:95px}.table-top{align-items:flex-start;flex-direction:column}}
+    @media(max-width:420px){.kpis{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.hero h1{font-size:1.55rem}}
+  
+    /* Identidad visual inspirada en la paleta de la Universidad de Cuenca */
+    .uni-strip{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 17px;margin-bottom:14px;box-shadow:var(--shadow)}
+    .uni-blocks{display:grid;grid-template-columns:repeat(4,14px);grid-auto-rows:14px;gap:5px;flex:0 0 auto}
+    .uni-blocks i{display:block;background:#1c2d51}.uni-blocks i:nth-child(2),.uni-blocks i:nth-child(5){background:#a41916}.uni-blocks i:nth-child(3),.uni-blocks i:nth-child(6){background:#6f6f6f}.uni-blocks i:nth-child(4){background:#fff;border:1px solid #ddd}
+    .uni-wordmark{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.uni-wordmark strong{font-size:1.48rem;letter-spacing:.045em;color:#1c2d51}.uni-wordmark span{color:#6f6f6f;font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+    .uni-rule{height:5px;border-radius:99px;background:linear-gradient(90deg,#1c2d51 0 53%,#a41916 53% 72%,#6f6f6f 72% 86%,#e5e5e5 86%)}
+    .hero{background:linear-gradient(115deg,#1c2d51 0%,#293b62 72%,#a41916 100%);border-radius:18px}
+    .eyebrow{color:#e7eaf0}.pill{border-color:#ffffff55}
+    .btn-primary{background:#1c2d51}.btn-primary:hover{background:#a41916}
+    .parish-chip.active{background:#f8e9e8;border-color:#d8a4a1;color:#8d1715}
+    .stats-note{background:#f5f5f5;border-left:4px solid #a41916}
+    .score{background:#e8edf5;color:#1c2d51}
+    .tag.good{background:#edf3ee;color:#286447}.tag.warn{background:#f8e9e8;color:#8d1715}
+    .institutional-label{font-size:.7rem;color:#6f6f6f;letter-spacing:.07em;font-weight:800;text-transform:uppercase;margin-left:auto;text-align:right}
+    .stats-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+    .insight{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;min-width:0}
+    .insight span{display:block;color:var(--muted);font-size:.72rem;font-weight:750}
+    .insight strong{display:block;color:var(--ink);font-size:1.1rem;margin-top:4px;overflow-wrap:anywhere}
+    .insight small{display:block;color:var(--muted);font-size:.7rem;margin-top:3px;line-height:1.4}
+    .frequency-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:14px;align-items:start}
+    .frequency-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:290px}
+    .frequency-table{width:100%;border-collapse:collapse;font-size:.76rem}
+    .frequency-table th,.frequency-table td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+    .frequency-table th:first-child,.frequency-table td:first-child{text-align:left}
+    .frequency-table th{background:#f4f4f5;color:#5d5d5d;font-size:.68rem;text-transform:uppercase;position:sticky;top:0}
+    .chart-caption{font-size:.75rem;color:var(--muted);margin:8px 0 0;line-height:1.45}
+    .chart-scope{display:block;margin:0 0 9px;padding:7px 10px;border-left:3px solid #a41916;border-radius:7px;background:#f6f7f9;color:#465267;font-size:.72rem;line-height:1.45}.chart-scope strong{color:#1c2d51}
+    .plain-guide{border:1px solid #e6e8ec;border-left:4px solid #a41916;border-radius:13px;background:#fafafa;padding:13px 15px;margin:13px 0;color:#454b55;font-size:.84rem;line-height:1.58}
+    .plain-guide strong{color:#1c2d51}.plain-guide ul{margin:7px 0 0;padding-left:19px}.plain-guide li{margin:3px 0}
+    .stats-glossary{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .stats-glossary summary{cursor:pointer;padding:12px 14px;color:#1c2d51;font-weight:800;font-size:.84rem}
+    .glossary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:0 12px 13px}
+    .glossary-item{background:#f7f8fa;border-radius:10px;padding:10px;font-size:.76rem;color:#555;line-height:1.45}.glossary-item b{display:block;color:#1c2d51;margin-bottom:3px}
+    .frequency-explain{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:.82rem;line-height:1.55;color:#4b5563}
+    .frequency-explain strong{color:#1c2d51}.frequency-layout{grid-template-columns:minmax(0,1.45fr) minmax(280px,.9fr)}
+    .frequency-card .chart-wrap{height:330px}.boxplot-card{margin-top:14px;padding:16px}.boxplot-visual{width:100%;overflow:hidden}.boxplot-visual svg{display:block;width:100%;height:auto;min-height:210px}.boxplot-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+    .boxplot-metric{background:#f6f7f9;border-radius:10px;padding:9px;min-width:0}.boxplot-metric span{display:block;font-size:.69rem;color:#6f6f6f}.boxplot-metric b{display:block;font-size:.88rem;color:#1c2d51;overflow-wrap:anywhere;margin-top:3px}
+    .boxplot-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:#626b78;margin-top:8px}.boxplot-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+    @media(max-width:900px){.frequency-layout{grid-template-columns:1fr}.stats-insights{grid-template-columns:1fr 1fr}.glossary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.uni-strip{align-items:flex-start}.uni-wordmark{flex-direction:column;gap:1px}.institutional-label{display:none}.stats-insights{grid-template-columns:1fr}.frequency-card .chart-wrap{height:280px}.glossary-grid{grid-template-columns:1fr}.boxplot-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:900px){.frequency-layout{grid-template-columns:1fr}.stats-insights{grid-template-columns:1fr 1fr}}
+    @media(max-width:560px){.uni-strip{align-items:flex-start}.uni-wordmark{flex-direction:column;gap:1px}.institutional-label{display:none}.stats-insights{grid-template-columns:1fr}.frequency-card .chart-wrap{height:260px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="uni-strip" aria-label="Identidad visual académica">
+    <div class="uni-blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="uni-wordmark"><strong>UCUENCA</strong><span>Proyecto académico · análisis territorial</span></div>
+    <div class="institutional-label">Universidad de Cuenca<br>Cuenca · Azuay · Ecuador</div>
+  </div>
+  <div class="uni-rule" aria-hidden="true" style="margin-bottom:12px"></div>
+  <header class="hero">
+    <div class="eyebrow">VISOR GEOGRÁFICO · PROYECTO UNIVERSITARIO</div>
+    <h1>Mapa interactivo y análisis estadístico de terrenos</h1>
+    <p>Explora las parroquias de Cuenca, compara precios y superficies, analiza características y encuentra alternativas de terrenos mediante indicadores estadísticos transparentes.</p>
+    <div class="hero-foot"><span class="pill">195 registros de la base</span><span class="pill">Mapa por parroquia</span><span class="pill">Filtros y comparación interactiva</span><span class="pill">Diseño adaptable a celular y computador</span></div>
+  </header>
+
+  <section class="grid kpis" id="kpiGrid">
+    <article class="card kpi"><div class="label">Terrenos filtrados</div><div class="value" id="kpiCount">—</div><div class="hint">Registros visibles</div></article>
+    <article class="card kpi"><div class="label">Precio promedio</div><div class="value" id="kpiMeanPrice">—</div><div class="hint">De la selección actual</div></article>
+    <article class="card kpi"><div class="label">Mediana del precio</div><div class="value" id="kpiMedianPrice">—</div><div class="hint">Valor central</div></article>
+    <article class="card kpi"><div class="label">Mediana por m²</div><div class="value" id="kpiMedianM2">—</div><div class="hint">Costo por metro cuadrado</div></article>
+    <article class="card kpi"><div class="label">Superficie promedio</div><div class="value" id="kpiMeanArea">—</div><div class="hint">Metros cuadrados</div></article>
+  </section>
+
+  <div class="section-title"><div><h2>Filtros de exploración</h2><p>Los indicadores, la tabla y el ranking se actualizan según tu selección.</p></div><button class="btn btn-light" id="resetBtn">Restablecer filtros</button></div>
+  <section class="card filters">
+    <div class="filter"><label for="parishFilter">Parroquia / localidad</label><select id="parishFilter"><option value="">Todas las localidades</option></select></div>
+    <div class="filter"><label for="zoneFilter">Tipo de zona</label><select id="zoneFilter"><option value="">Todas</option><option>Rural</option><option>Urbano</option></select></div>
+    <div class="filter"><label for="servicesFilter">Servicios básicos</label><select id="servicesFilter"><option value="">Todos</option><option>Si</option><option>No</option></select></div>
+    <div class="filter"><label for="sewerFilter">Alcantarillado</label><select id="sewerFilter"><option value="">Todos</option><option>Si</option><option>No</option></select></div>
+    <div class="filter"><label for="topoFilter">Topografía</label><select id="topoFilter"><option value="">Todas</option><option>Plano</option><option>Irregular</option></select></div>
+    <div class="filter"><label for="searchFilter">Buscar ID o parroquia</label><input id="searchFilter" type="search" placeholder="Ej. 17 o Tarqui" /></div>
+    <div class="filter"><label for="maxPrice">Precio máximo</label><div class="range-row"><input id="maxPrice" type="range" min="0" max="1000000" step="5000" value="1000000"><output id="maxPriceLabel">Sin límite</output></div></div>
+    <div class="filter"><label for="minArea">Superficie mínima</label><div class="range-row"><input id="minArea" type="range" min="0" max="20000" step="250" value="0"><output id="minAreaLabel">0 m²</output></div></div>
+    <div class="filter filter-actions"><button class="btn btn-primary" id="applyBtn">Aplicar filtros</button></div>
+  </section>
+  <section class="selection-banner" id="selectionBanner" aria-live="polite">
+    <div><span class="selection-kicker">Selección actual</span><strong id="selectionTitle">195 terrenos coinciden con los filtros</strong><p id="selectionDetails">Parroquia: todas · Zona: todas · Servicios: todos · Alcantarillado: todos · Topografía: todas</p></div>
+    <span class="selection-count" id="selectionCount">195 registros</span>
+  </section>
+
+  <div class="section-title"><div><h2>Mapa de parroquias del cantón Cuenca</h2><p>Haz clic en una parroquia para abrir sus indicadores y los terrenos registrados.</p></div><span class="subtle" id="mapCount">Cargando límites geográficos…</span></div>
+  <section class="map-layout">
+    <article class="card map-card">
+      <div class="map-head"><h3>Cuenca · parroquias urbanas y rurales</h3><span>Mapa temático de polígonos interactivos</span></div>
+      <div id="map" role="application" aria-label="Mapa interactivo de parroquias del cantón Cuenca"></div>
+      <div class="map-status" id="mapStatus"></div>
+      <div class="map-legend"><span><i class="dot" style="background:#d9e4f1"></i>Sin terrenos en la base</span><span><i class="dot" style="background:#8ab7e9"></i>Menor número de terrenos</span><span><i class="dot" style="background:#2563eb"></i>Mayor número de terrenos</span><span><i class="dot" style="background:#f59e0b"></i>Parroquia seleccionada</span></div>
+      <div class="map-note">Se muestran los límites de las parroquias sin mosaicos de calles de terceros, para evitar bloqueos del servicio de mapas. El Excel no contiene coordenadas ni direcciones exactas de los lotes; por eso se seleccionan áreas parroquiales y no ubicaciones puntuales de cada terreno.</div>
+    </article>
+    <div class="side">
+      <article class="card panel" id="parishPanel">
+        <h3>Detalle de parroquia</h3><div class="parish-name" id="selectedParishName">Todas las localidades</div>
+        <p id="parishIntro">Selecciona un polígono del mapa o una parroquia en los filtros para explorar sus terrenos.</p>
+        <div class="mini-stats"><div class="mini"><span>Terrenos</span><b id="parishCount">195</b></div><div class="mini"><span>Mediana precio/m²</span><b id="parishM2">—</b></div><div class="mini"><span>Mediana del precio</span><b id="parishPrice">—</b></div><div class="mini"><span>Superficie mediana</span><b id="parishArea">—</b></div></div>
+        <div class="parish-list" id="quickParishes"></div>
+      </article>
+      <article class="card panel">
+        <h3>Registros fuera del cantón Cuenca</h3>
+        <div class="outside" style="margin-top:10px"><strong>Santa Isabel · Azuay</strong><span id="outsideCount">30 registros</span><br><small>Santa Isabel es otro cantón de Azuay, no una parroquia del cantón Cuenca. Se conserva en el análisis de la base, pero no se dibuja dentro del mapa de Cuenca.</small><br><button class="btn btn-light" style="margin-top:9px" id="outsideBtn">Ver esos terrenos</button></div>
+      </article>
+      <article class="card panel">
+        <h3>¿Cómo se calcula el índice?</h3>
+        <p>El ranking es orientativo y aplica una ponderación explícita a los registros filtrados: costo por m² (30 %), precio total (20 %), superficie (15 %), servicios básicos (15 %), alcantarillado (10 %) y topografía plana (10 %).</p>
+        <p>No sustituye una inspección, avalúo ni revisión legal. Los pesos pueden cambiar el orden de las alternativas.</p>
+      </article>
+    </div>
+  </section>
+
+  <div class="section-title"><div><h2>Comparación estadística</h2><p>Todos los gráficos muestran los terrenos que cumplen los filtros seleccionados.</p></div></div>
+  <div class="data-context" id="chartsContext"><strong>Conjunto analizado:</strong> los gráficos se actualizarán con los filtros activos.</div>
+  <section class="grid charts">
+    <article class="card chart-card"><h3>Mediana del precio por m² según parroquia</h3><div class="chart-scope js-selection-scope" id="scopeChartM2">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartM2"></canvas></div><p class="chart-caption">Se calcula únicamente con los terrenos de la selección actual, incluida la parroquia elegida.</p></article>
+    <article class="card chart-card"><h3>Mediana del precio total según parroquia</h3><div class="chart-scope js-selection-scope" id="scopeChartPrice">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartPrice"></canvas></div><p class="chart-caption">Se calcula únicamente con los terrenos de la selección actual, incluida la parroquia elegida.</p></article>
+    <article class="card chart-card"><h3>Terrenos según topografía</h3><div class="chart-scope js-selection-scope" id="scopeChartTopo">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartTopo"></canvas></div><p class="chart-caption">Muestra cuántos terrenos planos e irregulares hay dentro de la selección actual.</p></article>
+    <article class="card chart-card"><h3>Disponibilidad de servicios y alcantarillado</h3><div class="chart-scope js-selection-scope" id="scopeChartServices">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartServices"></canvas></div><p class="chart-caption">Compara la disponibilidad de ambos servicios entre los terrenos que cumplen los filtros.</p></article>
+    <article class="card chart-card"><h3>Distribución rural y urbana</h3><div class="chart-scope js-selection-scope" id="scopeChartZone">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartZone"></canvas></div><p class="chart-caption">El porcentaje se calcula sobre el total de terrenos de la selección actual.</p></article>
+    <article class="card chart-card"><h3>Relación entre superficie y precio total</h3><div class="chart-scope js-selection-scope" id="scopeChartScatter">Muestra: todas las parroquias · 195 terrenos</div><div class="chart-wrap"><canvas id="chartScatter"></canvas></div><p class="chart-caption">Cada punto representa un terreno de la selección actual. Al pasar el cursor se muestran su ID, parroquia y valores.</p></article>
+  </section>
+
+  <div class="section-title"><div><h2>Estadística descriptiva y dispersión</h2><p>Las tablas y los gráficos se actualizan con los filtros. Selecciona una variable para ver sus números, su distribución y una explicación en lenguaje sencillo.</p></div></div>
+  <article class="card stats-shell">
+    <div class="stats-toolbar">
+      <div><h3>¿Qué nos dicen los números?</h3><p>Consulta los resultados estadísticos y elige una variable. Las explicaciones, el histograma, el polígono de frecuencia y el boxplot cambiarán junto con tu selección.</p></div>
+      <div class="stats-control"><label for="frequencyVariable">Variable que deseas analizar</label><select id="frequencyVariable"><option value="priceM2">Precio por m² (USD/m²)</option><option value="price">Precio total (USD)</option><option value="area">Superficie (m²)</option></select></div>
+    </div>
+    <div class="plain-guide"><strong>Cómo usar esta sección:</strong> selecciona precio total, superficie o precio por m². Las tablas conservan los valores estadísticos exactos; debajo encontrarás gráficos y explicaciones en lenguaje sencillo para entender qué significan esos números.</div>
+    <div class="data-context" id="statsContext"><strong>Muestra estadística:</strong> los indicadores se calcularán con los terrenos que coincidan con los filtros activos.</div>
+    <details class="stats-glossary"><summary>Guía rápida: ¿qué significa cada medida estadística?</summary><div class="glossary-grid">
+      <div class="glossary-item"><b>Media o promedio</b>Se suman todos los valores y se divide para el número de terrenos.</div>
+      <div class="glossary-item"><b>Mediana</b>Es el valor que queda en el centro al ordenar los terrenos. No se altera tanto por valores extremos.</div>
+      <div class="glossary-item"><b>Moda</b>Es el valor que más se repite. En esta página se aproxima redondeando a dos decimales.</div>
+      <div class="glossary-item"><b>Rango</b>Es la diferencia entre el valor más alto y el más bajo; muestra la amplitud total.</div>
+      <div class="glossary-item"><b>Desviación estándar</b>Indica cuánto suelen alejarse los valores del promedio, en las mismas unidades de la variable.</div>
+      <div class="glossary-item"><b>Coeficiente de variación (CV)</b>Expresa la dispersión como porcentaje del promedio. Un CV mayor suele indicar valores más variados.</div>
+      <div class="glossary-item"><b>Q1 y Q3</b>Q1 marca el 25 % de los datos y Q3 el 75 % al ordenarlos.</div>
+      <div class="glossary-item"><b>RIC</b>Es la distancia entre Q1 y Q3. Contiene el 50 % central de los valores.</div>
+      <div class="glossary-item"><b>Asimetría</b>Describe hacia qué lado se alarga más la distribución: hacia valores altos o bajos.</div>
+      <div class="glossary-item"><b>Curtosis excedente</b>Resume qué tan concentrada o con colas pronunciadas es la distribución. Se interpreta con cautela.</div>
+      <div class="glossary-item"><b>Valor atípico</b>Es un dato alejado del grupo según la regla 1,5 × RIC. Es una señal para revisarlo, no significa automáticamente que esté mal.</div>
+      <div class="glossary-item"><b>Varianza</b>Es otra medida de dispersión: la desviación estándar elevada al cuadrado.</div>
+    </div></details>
+    <h4 class="stats-subtitle">Medidas de tendencia central y dispersión</h4>
+    <div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Variable</th><th>N</th><th>Media</th><th>Mediana</th><th>Mínimo</th><th>Máximo</th><th>Rango</th><th>Desv. estándar</th><th>Varianza</th><th>CV (%)</th><th>Atípicos</th></tr></thead><tbody id="statsCoreBody"></tbody></table></div>
+    <h4 class="stats-subtitle">Medidas de posición y forma</h4>
+    <div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Variable</th><th>Moda (2 dec.)</th><th>Q1</th><th>Q3</th><th>RIC</th><th>Asimetría</th><th>Curtosis excedente</th></tr></thead><tbody id="statsShapeBody"></tbody></table></div>
+    <div class="stats-insights">
+      <div class="insight"><span>Correlación Pearson · precio y superficie</span><strong id="corrPriceArea">—</strong><small id="corrPriceAreaText">Relación lineal entre las dos variables.</small></div>
+      <div class="insight"><span>Correlación Pearson · precio/m² y superficie</span><strong id="corrM2Area">—</strong><small id="corrM2AreaText">Relación lineal entre las dos variables.</small></div>
+      <div class="insight"><span>Regla de detección de atípicos</span><strong>1,5 × RIC</strong><small id="outlierSummary">Se cuentan los valores fuera de Q1 − 1,5·RIC y Q3 + 1,5·RIC.</small></div>
+    </div>
+    <p class="stats-note" id="statsInterpretation">Selecciona una variable para ver una explicación sencilla de sus resultados.</p>
+    <article class="card frequency-card">
+      <h3 id="frequencyTitle">Distribución de frecuencia del precio por m²</h3><div class="chart-scope js-selection-scope" id="scopeFrequency">Muestra: todas las parroquias · 195 terrenos</div>
+      <div class="frequency-explain" id="frequencyInsight"><strong>Cómo leer este gráfico:</strong> las barras muestran cuántos terrenos caen en cada intervalo de valores. La línea une las frecuencias para que sea más fácil ver dónde se concentra la mayoría.</div>
+      <div class="frequency-layout">
+        <div><div class="chart-wrap"><canvas id="frequencyChart"></canvas></div><p class="chart-caption" id="frequencyMethod">Las barras forman el histograma y la línea roja es el polígono de frecuencia. El eje horizontal agrupa los valores; el vertical cuenta terrenos.</p></div>
+        <div><div class="frequency-table-wrap"><table class="frequency-table"><thead><tr><th>Intervalo</th><th>Centro</th><th>f</th><th>fr (%)</th><th>F acum.</th></tr></thead><tbody id="frequencyBody"></tbody></table></div><p class="chart-caption">f = número de terrenos en el intervalo · fr = porcentaje del total · F acum. = total acumulado hasta ese intervalo.</p></div>
+      </div>
+    </article>
+    <article class="card boxplot-card">
+      <h3 id="boxplotTitle">Diagrama de caja y bigotes del precio por m²</h3><div class="chart-scope js-selection-scope" id="scopeBoxplot">Muestra: todas las parroquias · 195 terrenos</div>
+      <div class="frequency-explain" id="boxplotInsight"><strong>Cómo leer este gráfico:</strong> la caja muestra dónde está el 50 % central de los terrenos. La línea roja marca la mediana. Los puntos separados son valores atípicos que conviene revisar.</div>
+      <div id="boxplotVisual" class="boxplot-visual" role="img" aria-label="Diagrama de caja y bigotes de la variable seleccionada"></div>
+      <div class="boxplot-summary" id="boxplotSummary"></div>
+      <div class="boxplot-legend"><span><i style="background:#1c2d51"></i>Caja: 50 % central de los datos</span><span><i style="background:#a41916"></i>Línea roja: mediana</span><span><i style="background:#6f6f6f"></i>Puntos: valores atípicos</span></div>
+      <p class="chart-caption">Los bigotes llegan hasta los valores más extremos que todavía están dentro de los límites de 1,5 × RIC. Los puntos fuera de esos límites se muestran aparte; no se borran de la base.</p>
+    </article>
+  </article>
+
+  <div class="section-title"><div><h2>Terrenos destacados</h2><p>Ranking orientativo basado en precio, superficie, servicios y topografía. No reemplaza la revisión del inmueble.</p></div></div>
+  <article class="card panel rank-list"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Mejores puntuaciones en la selección actual</h3><span class="tag">Ponderación 100 puntos</span></div><div style="overflow:auto;margin-top:10px"><table class="rank-table"><thead><tr><th>Posición</th><th>ID</th><th>Parroquia</th><th>Precio total</th><th>m²</th><th>Precio/m²</th><th>Índice</th></tr></thead><tbody id="rankBody"></tbody></table></div><p class="subtle">Un puntaje alto indica mejor resultado bajo los pesos definidos para este tablero, no una garantía de calidad del inmueble.</p></article>
+
+  <div class="section-title"><div><h2>Listado detallado de terrenos</h2><p>Usa los filtros para comparar las características registradas de cada alternativa.</p></div><span class="subtle" id="tableTotal">195 registros</span></div>
+  <article class="card table-card">
+    <div class="table-top"><h3>Base de terrenos</h3><label class="subtle">Ordenar por <select id="sortBy" style="margin-left:6px;padding:8px;border:1px solid var(--line);border-radius:9px"><option value="score">Índice comparativo</option><option value="priceM2">Menor precio por m²</option><option value="price">Menor precio total</option><option value="area">Mayor superficie</option><option value="id">ID</option></select></label></div>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>ID</th><th>Parroquia</th><th>Zona</th><th>Superficie</th><th>Precio</th><th>Precio/m²</th><th>Servicios</th><th>Alcantarillado</th><th>Topografía</th></tr></thead><tbody id="dataBody"></tbody></table><div class="no-data" id="noData" style="display:none">No hay terrenos que coincidan con los filtros seleccionados.</div></div>
+    <div class="pager"><span id="pageInfo">—</span><div><button id="prevPage">Anterior</button> <button id="nextPage">Siguiente</button></div></div>
+  </article>
+
+  <article class="card source-box" style="margin-top:18px">
+    <strong>Fuentes y alcance:</strong> registros de terrenos: archivo Excel proporcionado para el trabajo. División parroquial: INEC, <a href="https://aplicaciones2.ecuadorencifras.gob.ec/SIN/descargas/cge2025.pdf" target="_blank" rel="noopener">Clasificador Geográfico Estadístico 2025</a>. Límites rurales: <a href="https://services7.arcgis.com/iFGeGXTAJXnjq0YN/ArcGIS/rest/services/Parroquias_del_Ecuador/FeatureServer/0" target="_blank" rel="noopener">capa de parroquias derivada de cartografía INEC</a>. Límites urbanos: <a href="https://github.com/wf-farez/poblacion-cuenca" target="_blank" rel="noopener">repositorio geográfico de Cuenca</a>.<br>
+    <strong>Nota territorial:</strong> la base contiene 30 registros clasificados como “Santa Isabel”. El INEC identifica Santa Isabel como cantón distinto dentro de Azuay; por eso se separa del mapa del cantón Cuenca. Los polígonos sirven para visualización y no son una delimitación catastral/legal. No se geocodificaron los lotes porque la base no contiene direcciones ni coordenadas.
+  </article>
+  <footer class="footer"><span>Dashboard académico de terrenos · Cuenca, Azuay</span><span><button class="btn btn-light" id="embedBtn">Copiar código para insertar en otra página</button></span></footer>
+  <div class="embed-box" id="embedCode"></div>
+</div>
+
+<script id="terrain-data" type="application/json">[{"id":1,"area":3485.0,"price":169000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":48.493543758967},{"id":2,"area":1333.0,"price":95000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":71.26781695423855},{"id":3,"area":4243.0,"price":45000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":10.605703511666274},{"id":4,"area":1000.0,"price":63900.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":63.9},{"id":5,"area":160.0,"price":13500.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":84.375},{"id":6,"area":1860.0,"price":55000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":29.56989247311828},{"id":7,"area":3000.0,"price":150000.0,"zone":"Rural","sewer":"Si","services":"No","topography":"Irregular","parish":"Tarqui","priceM2":50.0},{"id":8,"area":5454.0,"price":165000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":30.253025302530254},{"id":9,"area":1600.0,"price":192000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":120.0},{"id":10,"area":1431.0,"price":78000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":54.507337526205454},{"id":11,"area":1000.0,"price":90000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":90.0},{"id":12,"area":9500.0,"price":330000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":34.73684210526316},{"id":13,"area":6428.0,"price":152675.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":23.751555693839453},{"id":14,"area":2256.0,"price":82000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":36.347517730496456},{"id":15,"area":1841.0,"price":82000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":44.541010320478},{"id":16,"area":10000.0,"price":330000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":33.0},{"id":17,"area":9000.0,"price":35000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":3.888888888888889},{"id":18,"area":1333.0,"price":105000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":78.76969242310578},{"id":19,"area":674.0,"price":119000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":176.55786350148367},{"id":20,"area":18000.0,"price":630000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":35.0},{"id":21,"area":3226.0,"price":175000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":54.246745195288284},{"id":22,"area":1200.0,"price":78000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":65.0},{"id":23,"area":1000.0,"price":75000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":75.0},{"id":24,"area":26000.0,"price":350000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":13.461538461538462},{"id":25,"area":21000.0,"price":220000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":10.476190476190476},{"id":26,"area":20000.0,"price":250000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":12.5},{"id":27,"area":9000.0,"price":35000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":3.888888888888889},{"id":28,"area":82000.0,"price":269000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":3.2804878048780486},{"id":29,"area":80000.0,"price":800000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Tarqui","priceM2":10.0},{"id":30,"area":13333.0,"price":117000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Tarqui","priceM2":8.775219380484511},{"id":31,"area":4700.0,"price":168000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Ricaurte","priceM2":35.744680851063826},{"id":32,"area":710.0,"price":135000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":190.14084507042253},{"id":33,"area":357.0,"price":67500.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":189.07563025210084},{"id":34,"area":1400.0,"price":174000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":124.28571428571429},{"id":35,"area":1640.0,"price":2620400.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":1597.8048780487804},{"id":36,"area":430.0,"price":185000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":430.2325581395349},{"id":37,"area":3231.0,"price":115000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":35.59269575982668},{"id":38,"area":253.0,"price":73000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":288.5375494071146},{"id":39,"area":669.0,"price":74000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":110.61285500747384},{"id":40,"area":2536.0,"price":135000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Ricaurte","priceM2":53.23343848580441},{"id":41,"area":406.0,"price":128000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":315.27093596059115},{"id":42,"area":1000.0,"price":168000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":168.0},{"id":43,"area":1000.0,"price":280000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":280.0},{"id":44,"area":1306.0,"price":198000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":151.60796324655436},{"id":45,"area":1740.0,"price":97000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"San Joaquin","priceM2":55.747126436781606},{"id":46,"area":765.0,"price":42000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":54.90196078431372},{"id":47,"area":1592.0,"price":92520.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":58.11557788944724},{"id":48,"area":2400.0,"price":138000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":57.5},{"id":49,"area":710.3,"price":42378.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":59.66211459946502},{"id":50,"area":2100.0,"price":120000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":57.142857142857146},{"id":51,"area":1250.0,"price":181250.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":145.0},{"id":52,"area":1015.0,"price":147175.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":145.0},{"id":53,"area":1000.0,"price":145000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":145.0},{"id":54,"area":1050.0,"price":152250.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":145.0},{"id":55,"area":835.0,"price":121075.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":145.0},{"id":56,"area":1436.0,"price":398500.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":277.5069637883008},{"id":57,"area":1661.0,"price":260000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":156.53220951234195},{"id":58,"area":980.0,"price":160000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":163.26530612244898},{"id":59,"area":1452.0,"price":320000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":220.38567493112947},{"id":60,"area":706.0,"price":285000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":403.6827195467422},{"id":61,"area":602.0,"price":128000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":212.62458471760797},{"id":62,"area":28000.0,"price":7700000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":275.0},{"id":63,"area":28000.0,"price":4100000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":146.42857142857142},{"id":64,"area":975.0,"price":175000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":179.48717948717947},{"id":65,"area":2900.0,"price":680000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":234.48275862068965},{"id":66,"area":1100.0,"price":140000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":127.27272727272727},{"id":67,"area":650.0,"price":169000.0,"zone":"Rural","sewer":"Si","services":"No","topography":"Plano","parish":"San Joaquin","priceM2":260.0},{"id":68,"area":2000.0,"price":250000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"San Joaquin","priceM2":125.0},{"id":69,"area":671.0,"price":148000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":220.56631892697467},{"id":70,"area":1000.0,"price":180000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"San Joaquin","priceM2":180.0},{"id":71,"area":9000.0,"price":290000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Ricaurte","priceM2":32.22222222222222},{"id":72,"area":7743.0,"price":1160000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":149.81273408239701},{"id":73,"area":941.0,"price":175000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":185.97236981934114},{"id":74,"area":1600.0,"price":118000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Ricaurte","priceM2":73.75},{"id":75,"area":340.74,"price":140000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":410.87045841404},{"id":76,"area":2200.0,"price":450000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":204.54545454545453},{"id":77,"area":941.0,"price":175000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":185.97236981934114},{"id":78,"area":1500.0,"price":220000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":146.66666666666666},{"id":79,"area":5724.0,"price":890000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":155.48567435359888},{"id":80,"area":733.0,"price":150000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":204.63847203274216},{"id":81,"area":2774.3,"price":411500.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":148.32570378113397},{"id":82,"area":2940.0,"price":2940000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":1000.0},{"id":83,"area":968.0,"price":185000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":191.11570247933884},{"id":84,"area":404.0,"price":225000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Batan","priceM2":556.9306930693069},{"id":85,"area":700.0,"price":685000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":978.5714285714286},{"id":86,"area":4495.0,"price":900000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":200.22246941045606},{"id":87,"area":7743.0,"price":1100000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":142.0637995608937},{"id":88,"area":1601.0,"price":320000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":199.87507807620239},{"id":89,"area":2532.0,"price":700000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":276.4612954186414},{"id":90,"area":1600.0,"price":225000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":140.625},{"id":91,"area":240.0,"price":49000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":204.16666666666666},{"id":92,"area":1300.0,"price":390000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":300.0},{"id":93,"area":9500.0,"price":290000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":30.526315789473685},{"id":94,"area":2301.0,"price":655000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Ricaurte","priceM2":284.65884398087786},{"id":95,"area":1929.0,"price":90000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Ricaurte","priceM2":46.65629860031104},{"id":96,"area":150.0,"price":195000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":1300.0},{"id":97,"area":152.0,"price":143000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":940.7894736842105},{"id":98,"area":147.0,"price":135000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":918.3673469387755},{"id":99,"area":985.0,"price":1000000.0,"zone":"Urbano","sewer":"Si","services":"No","topography":"Plano","parish":"El Batan","priceM2":1015.2284263959391},{"id":100,"area":396.0,"price":380000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":959.5959595959596},{"id":101,"area":950.0,"price":238000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":250.52631578947367},{"id":102,"area":1980.0,"price":157000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":79.29292929292929},{"id":103,"area":676.0,"price":67000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"El Valle","priceM2":99.11242603550296},{"id":104,"area":496.0,"price":62000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":125.0},{"id":105,"area":2307.54,"price":148000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":64.13756641271658},{"id":106,"area":1608.33,"price":67000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":41.658117426150106},{"id":107,"area":3098.0,"price":240000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":77.46933505487411},{"id":108,"area":1553.09,"price":105000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":67.60715734439086},{"id":109,"area":560.0,"price":45000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":80.35714285714286},{"id":110,"area":2870.0,"price":220000.0,"zone":"Rural","sewer":"Si","services":"No","topography":"Irregular","parish":"El Valle","priceM2":76.65505226480836},{"id":111,"area":625.0,"price":78000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":124.8},{"id":112,"area":1047.0,"price":48000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":45.845272206303726},{"id":113,"area":17946.0,"price":89000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"El Valle","priceM2":4.959322411679483},{"id":114,"area":4300.0,"price":320000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":74.4186046511628},{"id":115,"area":1381.0,"price":53000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":38.37798696596669},{"id":116,"area":1700.0,"price":120000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"El Valle","priceM2":70.58823529411765},{"id":117,"area":8800.0,"price":530000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":60.22727272727273},{"id":118,"area":1370.0,"price":110000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":80.2919708029197},{"id":119,"area":1560.0,"price":120000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"El Valle","priceM2":76.92307692307692},{"id":120,"area":1980.0,"price":178200.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":90.0},{"id":121,"area":1608.0,"price":67000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":41.666666666666664},{"id":122,"area":983.32,"price":79900.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"El Valle","priceM2":81.25533905544482},{"id":123,"area":520.0,"price":48500.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":93.26923076923077},{"id":124,"area":644.0,"price":79990.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":124.2080745341615},{"id":125,"area":215.0,"price":9900.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":46.04651162790697},{"id":126,"area":6501.21,"price":360000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"El Valle","priceM2":55.37430724434375},{"id":127,"area":1320.0,"price":105000.0,"zone":"Rural","sewer":"Si","services":"No","topography":"Plano","parish":"El Valle","priceM2":79.54545454545455},{"id":128,"area":1685.0,"price":60770.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":36.06528189910979},{"id":129,"area":2000.0,"price":175000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":87.5},{"id":130,"area":983.23,"price":79900.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"El Valle","priceM2":81.26277676637206},{"id":131,"area":1305.0,"price":650000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":498.08429118773944},{"id":132,"area":985.0,"price":270000.0,"zone":"Urbano","sewer":"No","services":"No","topography":"Plano","parish":"El Batan","priceM2":274.11167512690355},{"id":133,"area":318.0,"price":470000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":1477.9874213836479},{"id":134,"area":210.0,"price":161000.0,"zone":"Urbano","sewer":"No","services":"No","topography":"Plano","parish":"El Batan","priceM2":766.6666666666666},{"id":135,"area":294.0,"price":230000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":782.3129251700681},{"id":136,"area":453.0,"price":180000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Irregular","parish":"San Joaquin","priceM2":397.35099337748346},{"id":137,"area":350.0,"price":130000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":371.42857142857144},{"id":138,"area":4495.0,"price":900000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":200.22246941045606},{"id":139,"area":570.0,"price":295000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":517.5438596491229},{"id":140,"area":1800.0,"price":52000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"San Joaquin","priceM2":28.88888888888889},{"id":141,"area":570.0,"price":295000.0,"zone":"Urbano","sewer":"Si","services":"No","topography":"Plano","parish":"El Batan","priceM2":517.5438596491229},{"id":142,"area":432.0,"price":125000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":289.35185185185185},{"id":143,"area":2468.0,"price":475000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"El Batan","priceM2":192.46353322528364},{"id":144,"area":246.0,"price":179000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":727.6422764227642},{"id":145,"area":283.0,"price":350000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"El Batan","priceM2":1236.7491166077739},{"id":146,"area":1600.0,"price":192000.0,"zone":"Rural","sewer":"Si","services":"No","topography":"Irregular","parish":"Turi","priceM2":120.0},{"id":147,"area":6920.0,"price":400000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Turi","priceM2":57.80346820809248},{"id":148,"area":5600.0,"price":550000.0,"zone":"Urbano","sewer":"No","services":"No","topography":"Irregular","parish":"Turi","priceM2":98.21428571428571},{"id":149,"area":240.0,"price":20000.0,"zone":"Urbano","sewer":"No","services":"No","topography":"Plano","parish":"Turi","priceM2":83.33333333333333},{"id":150,"area":246.25,"price":38000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Turi","priceM2":154.31472081218274},{"id":151,"area":375.0,"price":30000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Turi","priceM2":80.0},{"id":152,"area":1749.0,"price":310000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Turi","priceM2":177.24413950829046},{"id":153,"area":462.0,"price":20000.0,"zone":"Urbano","sewer":"Si","services":"Si","topography":"Plano","parish":"Turi","priceM2":43.29004329004329},{"id":154,"area":1500.0,"price":42000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Turi","priceM2":28.0},{"id":155,"area":1900.0,"price":35000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Turi","priceM2":18.42105263157895},{"id":156,"area":766.0,"price":160000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Turi","priceM2":208.87728459530027},{"id":157,"area":224.0,"price":28500.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Turi","priceM2":127.23214285714286},{"id":158,"area":2812.0,"price":450000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Turi","priceM2":160.02844950213372},{"id":159,"area":670.0,"price":52000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Turi","priceM2":77.61194029850746},{"id":160,"area":240.0,"price":20000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Turi","priceM2":83.33333333333333},{"id":161,"area":5000.0,"price":250000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Turi","priceM2":50.0},{"id":162,"area":769.88,"price":84000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Turi","priceM2":109.10791292149426},{"id":163,"area":598.94,"price":164000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Turi","priceM2":273.81707683574314},{"id":164,"area":1800.0,"price":640000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Turi","priceM2":355.55555555555554},{"id":165,"area":293.0,"price":75000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Turi","priceM2":255.9726962457338},{"id":166,"area":213.0,"price":16036.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":75.28638497652582},{"id":167,"area":315.0,"price":20265.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":64.33333333333333},{"id":168,"area":207.0,"price":20265.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":97.89855072463769},{"id":169,"area":1230.4,"price":25000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Santa Isabel","priceM2":20.3185955786736},{"id":170,"area":336.0,"price":25200.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":75.0},{"id":171,"area":345.0,"price":25939.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":75.18550724637682},{"id":172,"area":345.0,"price":26483.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":76.76231884057971},{"id":173,"area":361.0,"price":27097.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":75.06094182825485},{"id":174,"area":454.0,"price":34056.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":75.01321585903084},{"id":175,"area":958.0,"price":45000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":46.97286012526096},{"id":176,"area":1247.0,"price":47000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":37.690457097032876},{"id":177,"area":1060.0,"price":47697.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":44.99716981132075},{"id":178,"area":2758.0,"price":48000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":17.403915881073242},{"id":179,"area":4200.0,"price":48500.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":11.547619047619047},{"id":180,"area":3517.0,"price":59789.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":17.0},{"id":181,"area":4005.0,"price":56070.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":14.0},{"id":182,"area":1956.0,"price":58960.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":30.143149284253578},{"id":183,"area":2500.0,"price":75000.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":30.0},{"id":184,"area":2522.0,"price":75664.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":30.001586042823156},{"id":185,"area":1766.0,"price":76000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":43.03510758776897},{"id":186,"area":1597.0,"price":130000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":81.40262993112086},{"id":187,"area":1969.0,"price":118146.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Santa Isabel","priceM2":60.00304723209751},{"id":188,"area":9691.0,"price":115000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Santa Isabel","priceM2":11.866680425136725},{"id":189,"area":5000.0,"price":90000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Santa Isabel","priceM2":18.0},{"id":190,"area":3009.0,"price":144990.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":48.185443668993024},{"id":191,"area":4200.0,"price":48500.0,"zone":"Rural","sewer":"Si","services":"Si","topography":"Irregular","parish":"Santa Isabel","priceM2":11.547619047619047},{"id":192,"area":6660.0,"price":150000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Irregular","parish":"Santa Isabel","priceM2":22.52252252252252},{"id":193,"area":5000.0,"price":90000.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Santa Isabel","priceM2":18.0},{"id":194,"area":1956.0,"price":58860.0,"zone":"Rural","sewer":"No","services":"No","topography":"Plano","parish":"Santa Isabel","priceM2":30.0920245398773},{"id":195,"area":5000.0,"price":250000.0,"zone":"Rural","sewer":"No","services":"Si","topography":"Plano","parish":"Santa Isabel","priceM2":50.0}]</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const DATA = JSON.parse(document.getElementById('terrain-data').textContent);
+const money = v => v==null || !Number.isFinite(Number(v)) ? '—' : new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v);
+const money2 = v => v==null || !Number.isFinite(Number(v)) ? '—' : new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
+const number = v => v==null || !Number.isFinite(Number(v)) ? '—' : new Intl.NumberFormat('es-EC',{maximumFractionDigits:2}).format(v);
+const median = arr => {const a=arr.filter(v=>Number.isFinite(+v)).map(Number).sort((a,b)=>a-b);if(!a.length)return null;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+const mean = arr => {const a=arr.filter(v=>Number.isFinite(+v)).map(Number);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null;};
+const quantile = (sorted,p) => {if(!sorted.length)return null;const pos=(sorted.length-1)*p,lo=Math.floor(pos),hi=Math.ceil(pos);return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);};
+const VARIABLE_META = {price:{label:'Precio total',unit:'USD'},area:{label:'Superficie',unit:'m²'},priceM2:{label:'Precio por m²',unit:'USD/m²'}};
+function describeValues(values){
+  const a=values.filter(v=>Number.isFinite(+v)).map(Number).sort((x,y)=>x-y);const n=a.length;if(!n)return null;
+  const avg=a.reduce((s,v)=>s+v,0)/n,med=median(a),min=a[0],max=a[n-1],range=max-min;
+  const variance=n>1?a.reduce((s,v)=>s+(v-avg)**2,0)/(n-1):0,sd=Math.sqrt(variance),cv=avg!==0?sd/Math.abs(avg)*100:null;
+  const q1=quantile(a,.25),q3=quantile(a,.75),iqr=q3-q1,lowerFence=q1-1.5*iqr,upperFence=q3+1.5*iqr;
+  const outliersLow=a.filter(v=>v<lowerFence).length,outliersHigh=a.filter(v=>v>upperFence).length,outliers=outliersLow+outliersHigh;
+  const freq=new Map();a.forEach(v=>{const k=v.toFixed(2);freq.set(k,(freq.get(k)||0)+1);});const modes=[...freq.entries()].sort((x,y)=>y[1]-x[1]||Number(x[0])-Number(y[0]));
+  const top=modes[0];const mode=top&&top[1]>1?{value:Number(top[0]),count:top[1]}:null;
+  const m2=a.reduce((s,v)=>s+(v-avg)**2,0)/n,m3=a.reduce((s,v)=>s+(v-avg)**3,0)/n,m4=a.reduce((s,v)=>s+(v-avg)**4,0)/n;
+  const skew=m2?m3/Math.pow(m2,1.5):0,kurt=m2?m4/(m2*m2)-3:0;
+  const outlierValues=a.filter(v=>v<lowerFence||v>upperFence);
+  const regular=a.filter(v=>v>=lowerFence&&v<=upperFence);
+  const whiskerMin=regular.length?regular[0]:min,whiskerMax=regular.length?regular[regular.length-1]:max;
+  return {n,mean:avg,median:med,mode,min,max,range,sd,variance,cv,q1,q3,iqr,skew,kurt,outliers,outliersLow,outliersHigh,lowerFence,upperFence,whiskerMin,whiskerMax,outlierValues};
+}
+function statValue(v,key){if(v==null||!Number.isFinite(Number(v)))return '—';if(key==='price'||key==='priceM2')return money2(v);return number(v);}
+function statRowValue(v){return v==null?'—':number(v);}
+function statsData(items,key){return describeValues(items.map(d=>d[key]));}
+function pearson(xValues,yValues){
+  const pairs=[];for(let i=0;i<Math.min(xValues.length,yValues.length);i++){const x=Number(xValues[i]),y=Number(yValues[i]);if(Number.isFinite(x)&&Number.isFinite(y))pairs.push([x,y]);}
+  if(pairs.length<2)return null;
+  const mx=mean(pairs.map(p=>p[0])),my=mean(pairs.map(p=>p[1]));
+  let num=0,dx=0,dy=0;pairs.forEach(([x,y])=>{num+=(x-mx)*(y-my);dx+=(x-mx)**2;dy+=(y-my)**2;});
+  return dx&&dy?num/Math.sqrt(dx*dy):null;
+}
+function correlationLabel(r){
+  if(r==null)return 'No calculable';
+  const a=Math.abs(r),strength=a<.2?'muy débil':a<.4?'débil':a<.6?'moderada':a<.8?'alta':'muy alta';
+  return `${strength} ${r<0?'negativa':'positiva'}`;
+}
+function simpleSkewText(skew){
+  if(skew>0.5)return 'La distribución se alarga hacia los valores altos: hay algunos terrenos con valores bastante mayores que la mayoría.';
+  if(skew< -0.5)return 'La distribución se alarga hacia los valores bajos: hay algunos terrenos con valores bastante menores que la mayoría.';
+  return 'Los valores están relativamente equilibrados a ambos lados del centro; no se observa una inclinación marcada.';
+}
+function updateDescriptiveStatistics(items){
+  const vars=[{key:'price',label:'Precio total (USD)'},{key:'area',label:'Superficie (m²)'},{key:'priceM2',label:'Precio por m² (USD/m²)'}];
+  const core=[],shape=[];
+  vars.forEach(v=>{const st=statsData(items,v.key);if(!st){core.push(`<tr><td>${v.label}</td><td colspan="10">Sin datos para los filtros actuales</td></tr>`);shape.push(`<tr><td>${v.label}</td><td colspan="6">Sin datos</td></tr>`);return;}
+    core.push(`<tr><td>${v.label}</td><td>${st.n}</td><td>${statValue(st.mean,v.key)}</td><td>${statValue(st.median,v.key)}</td><td>${statValue(st.min,v.key)}</td><td>${statValue(st.max,v.key)}</td><td>${statValue(st.range,v.key)}</td><td>${statValue(st.sd,v.key)}</td><td>${statRowValue(st.variance)}</td><td>${number(st.cv)}%</td><td>${st.outliers} (${number(100*st.outliers/st.n)}%)</td></tr>`);
+    const mode=st.mode?`${statValue(st.mode.value,v.key)} (${st.mode.count} veces)`:'Sin repetición exacta';
+    shape.push(`<tr><td>${v.label}</td><td>${mode}</td><td>${statValue(st.q1,v.key)}</td><td>${statValue(st.q3,v.key)}</td><td>${statValue(st.iqr,v.key)}</td><td>${number(st.skew)}</td><td>${number(st.kurt)}</td></tr>`);
+  });
+  el('statsCoreBody').innerHTML=core.join('');el('statsShapeBody').innerHTML=shape.join('');
+  const rPriceArea=pearson(items.map(d=>d.area),items.map(d=>d.price));
+  const rM2Area=pearson(items.map(d=>d.area),items.map(d=>d.priceM2));
+  el('corrPriceArea').textContent=rPriceArea==null?'—':number(rPriceArea);
+  el('corrPriceAreaText').textContent=correlationLabel(rPriceArea)+' · superficie y precio total.';
+  el('corrM2Area').textContent=rM2Area==null?'—':number(rM2Area);
+  el('corrM2AreaText').textContent=correlationLabel(rM2Area)+' · superficie y precio por m².';
+  const stPrice=statsData(items,'price'),stArea=statsData(items,'area'),stM2=statsData(items,'priceM2');
+  const nOut=(stPrice?.outliers||0)+(stArea?.outliers||0)+(stM2?.outliers||0);
+  el('outlierSummary').textContent=`${nOut} detecciones sumadas entre las 3 variables; un mismo terreno puede aparecer en más de una variable. Los datos no se eliminan.`;
+  const selected=el('frequencyVariable').value,st=statsData(items,selected),meta=VARIABLE_META[selected];
+  if(st){
+    const cvText=st.cv>=100?'muy alta':st.cv>=30?'alta':st.cv>=15?'moderada':'baja';
+    const medianText=statValue(st.median,selected),meanText=statValue(st.mean,selected);
+    const qRange=`entre ${statValue(st.q1,selected)} y ${statValue(st.q3,selected)}`;
+    const skewText=simpleSkewText(st.skew);
+    const cvMeaning=st.cv>=30?'Los terrenos son bastante diferentes entre sí en esta variable.':'Los valores son más parecidos entre sí en relación con el promedio.';
+    el('statsInterpretation').innerHTML=`<strong>Lectura sencilla de ${meta.label.toLowerCase()}:</strong> se analizaron ${st.n} terrenos. El promedio es <b>${meanText}</b> y el valor central (mediana) es <b>${medianText}</b>. La mitad central de los terrenos se encuentra ${qRange}. El coeficiente de variación es <b>${number(st.cv)}%</b>, lo que indica una dispersión relativa <b>${cvText}</b>: ${cvMeaning} ${skewText} Se detectaron <b>${st.outliers}</b> valores atípicos con la regla 1,5 × RIC; esto solo indica que son valores alejados del grupo, no que sean errores. Los registros se mantienen en el análisis.`;
+  }else{
+    el('statsInterpretation').textContent='No hay suficientes datos para elaborar una interpretación con los filtros actuales.';
+  }
+  updateFrequencyPolygon(items,selected);
+  updateBoxplot(items,selected);
+}
+function updateFrequencyPolygon(items,key){
+  const canvas=el('frequencyChart');if(!canvas)return;if(chartFrequency){chartFrequency.destroy();chartFrequency=null;}
+  const meta=VARIABLE_META[key],vals=items.map(d=>Number(d[key])).filter(v=>Number.isFinite(v));
+  el('frequencyTitle').textContent=`Histograma y polígono de frecuencia · ${meta.label}`;
+  const body=el('frequencyBody');
+  if(vals.length<2){el('frequencyMethod').textContent='Se necesitan al menos dos registros numéricos para construir estos gráficos.';el('frequencyInsight').textContent='No hay suficientes terrenos en la selección actual. Quita algunos filtros para ver la distribución.';if(body)body.innerHTML='';return;}
+  const min=Math.min(...vals),max=Math.max(...vals),k=Math.max(5,Math.ceil(1+3.322*Math.log10(vals.length))),width=(max-min)/k||1,counts=Array(k).fill(0);
+  vals.forEach(v=>{const i=Math.min(k-1,Math.max(0,Math.floor((v-min)/width)));counts[i]++;});
+  const labels=[],rows=[];let cumulative=0;
+  const compact=v=>key==='price'||key==='priceM2'?'$'+Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v):Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v);
+  for(let i=0;i<k;i++){
+    const lo=min+i*width,hi=i===k-1?max:min+(i+1)*width,mid=(lo+hi)/2,fr=counts[i]/vals.length*100;cumulative+=counts[i];
+    labels.push(`${compact(lo)} – ${compact(hi)}`);
+    rows.push(`<tr><td>${statValue(lo,key)} – ${statValue(hi,key)}</td><td>${statValue(mid,key)}</td><td>${counts[i]}</td><td>${number(fr)}%</td><td>${cumulative}</td></tr>`);
+  }
+  if(body)body.innerHTML=rows.join('');
+  const peakIndex=counts.indexOf(Math.max(...counts)),peakCount=counts[peakIndex],peakLo=min+peakIndex*width,peakHi=peakIndex===k-1?max:min+(peakIndex+1)*width,peakPct=peakCount/vals.length*100;
+  const st=statsData(items,key),shape=simpleSkewText(st?.skew||0);
+  el('frequencyInsight').innerHTML=`<strong>¿Qué se observa?</strong> El intervalo con más terrenos va de <b>${statValue(peakLo,key)}</b> a <b>${statValue(peakHi,key)}</b>: reúne <b>${peakCount} terrenos (${number(peakPct)}%)</b>. ${shape} <br><strong>En palabras simples:</strong> las barras más altas muestran los rangos donde se agrupan más ofertas. La línea roja une esas alturas para que se vea con facilidad el punto de mayor concentración.`;
+  el('frequencyMethod').textContent=`Se agruparon ${vals.length} terrenos en ${k} intervalos (regla de Sturges; ancho aproximado: ${number(width)} ${meta.unit}). Barras azules = cantidad de terrenos por intervalo (histograma). Línea roja = polígono que conecta las frecuencias.`;
+  chartFrequency=new Chart(canvas,{type:'bar',data:{labels,datasets:[
+    {type:'bar',label:'Terrenos en el intervalo',data:counts,backgroundColor:'rgba(28,45,81,.20)',borderColor:'#1c2d51',borderWidth:1.2,borderRadius:5,barPercentage:.88,categoryPercentage:.9},
+    {type:'line',label:'Polígono de frecuencia',data:counts,borderColor:'#a41916',backgroundColor:'#a41916',borderWidth:2.5,pointBackgroundColor:'#a41916',pointBorderColor:'#fff',pointBorderWidth:1.5,pointRadius:4,pointHoverRadius:6,tension:0,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:9}},tooltip:{callbacks:{title:c=>`Intervalo: ${c[0]?.label??''}`,label:c=>`${c.dataset.label}: ${c.parsed.y} terrenos (${number(c.parsed.y/vals.length*100)}%)`}}},scales:{x:{title:{display:true,text:`Intervalos de ${meta.label.toLowerCase()}`},ticks:{maxRotation:35,minRotation:0,autoSkip:true,maxTicksLimit:8},grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:'Número de terrenos'},ticks:{precision:0},grid:{color:'#edf1f6'}}}}});
+}
+function updateBoxplot(items,key){
+  const host=el('boxplotVisual');if(!host)return;
+  const meta=VARIABLE_META[key],st=statsData(items,key);
+  el('boxplotTitle').textContent=`Diagrama de caja y bigotes · ${meta.label}`;
+  if(!st){host.innerHTML='<p class="no-data">No hay datos suficientes para construir el boxplot.</p>';el('boxplotSummary').innerHTML='';el('boxplotInsight').textContent='Aplica menos filtros para disponer de suficientes datos.';return;}
+  const W=1000,H=245,left=82,right=950,axisY=193,midY=104,boxH=62;
+  let domainMin=st.min,domainMax=st.max;if(domainMin===domainMax){domainMin-=1;domainMax+=1;}
+  const x=v=>left+(v-domainMin)/(domainMax-domainMin)*(right-left);
+  const fmt=v=>statValue(v,key);
+  const ticks=Array.from({length:6},(_,i)=>domainMin+(domainMax-domainMin)*i/5);
+  const grid=ticks.map(v=>`<line x1="${x(v)}" y1="34" x2="${x(v)}" y2="${axisY}" stroke="#e6e9ee" stroke-width="1"/><text x="${x(v)}" y="${axisY+22}" text-anchor="middle" fill="#6f6f6f" font-size="12">${compactSvg(v,key)}</text>`).join('');
+  const outDots=st.outlierValues.map((v,i)=>{const jy=56+(i%7)*9;return `<circle cx="${x(v)}" cy="${jy}" r="4.2" fill="#6f6f6f" stroke="#fff" stroke-width="1.2"><title>Valor atípico: ${fmt(v)}</title></circle>`;}).join('');
+  const q1x=x(st.q1),q3x=x(st.q3),medx=x(st.median),wminx=x(st.whiskerMin),wmaxx=x(st.whiskerMax);
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Boxplot de ${meta.label}: mínimo ${fmt(st.min)}, primer cuartil ${fmt(st.q1)}, mediana ${fmt(st.median)}, tercer cuartil ${fmt(st.q3)}, máximo ${fmt(st.max)} y ${st.outliers} valores atípicos.">
+    ${grid}
+    <line x1="${wminx}" y1="${midY}" x2="${q1x}" y2="${midY}" stroke="#1c2d51" stroke-width="3"/><line x1="${q3x}" y1="${midY}" x2="${wmaxx}" y2="${midY}" stroke="#1c2d51" stroke-width="3"/>
+    <line x1="${wminx}" y1="${midY-17}" x2="${wminx}" y2="${midY+17}" stroke="#1c2d51" stroke-width="2.5"/><line x1="${wmaxx}" y1="${midY-17}" x2="${wmaxx}" y2="${midY+17}" stroke="#1c2d51" stroke-width="2.5"/>
+    <rect x="${q1x}" y="${midY-boxH/2}" width="${Math.max(2,q3x-q1x)}" height="${boxH}" rx="7" fill="#e9edf4" stroke="#1c2d51" stroke-width="2.5"/>
+    <line x1="${medx}" y1="${midY-boxH/2}" x2="${medx}" y2="${midY+boxH/2}" stroke="#a41916" stroke-width="4"/>
+    ${outDots}
+    <text x="${left}" y="20" fill="#6f6f6f" font-size="12">Valores atípicos (puntos)</text>
+    <line x1="${left}" y1="${axisY}" x2="${right}" y2="${axisY}" stroke="#aeb6c2" stroke-width="1.2"/>
+    <text x="${left}" y="${H-8}" fill="#6f6f6f" font-size="11">${meta.unit}</text>
+  </svg>`;
+  el('boxplotSummary').innerHTML=[['Mínimo',st.min],['Q1 · 25 %',st.q1],['Mediana · 50 %',st.median],['Q3 · 75 %',st.q3],['Máximo',st.max]].map(([label,value])=>`<div class="boxplot-metric"><span>${label}</span><b>${fmt(value)}</b></div>`).join('');
+  const center=`El 50 % central de los terrenos está entre ${fmt(st.q1)} y ${fmt(st.q3)}; la línea roja marca la mediana (${fmt(st.median)}).`;
+  const outText=st.outliers?` Se observan ${st.outliers} valores atípicos fuera de los bigotes; conviene revisarlos, aunque no se eliminan automáticamente.`:' No se detectaron valores atípicos con la regla 1,5 × RIC.';
+  const balance=st.skew>.5?'La caja y los bigotes pueden mostrar mayor extensión hacia los valores altos.':st.skew<-.5?'La distribución puede extenderse más hacia los valores bajos.':'La distribución no presenta una inclinación marcada según la asimetría.';
+  el('boxplotInsight').innerHTML=`<strong>¿Cómo interpretarlo?</strong> ${center}${outText} ${balance} La caja no representa el 100 % de los terrenos: representa la mitad central.`;
+}
+function compactSvg(v,key){
+  if(key==='price'||key==='priceM2')return '$'+Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v);
+  return Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v);
+}
+const norm = s => String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const aliases = {'EL BATAN':'El Batán','SAN JOAQUIN':'San Joaquín','EL VALLE':'El Valle','VALLE':'El Valle','SANTA ISABEL':'Santa Isabel','TARQUI':'Tarqui','TURI':'Turi','RICAURTE':'Ricaurte'};
+const canonical = s => aliases[norm(s)] || String(s??'').trim();
+const CUENCA_URBAN = ['Bellavista','Cañaribamba','El Batán','El Sagrario','El Vecino','Gil Ramírez Dávalos','Hermano Miguel','Huayna Cápac','Machángara','Monay','San Blas','San Sebastián','Sucre','Totoracocha','Yanuncay'];
+const CUENCA_RURAL = ['Baños','Cumbe','Chaucha','Checa','Chiquintad','Llacao','Molleturo','Nulti','Octavio Cordero Palacios','Paccha','Quingeo','Ricaurte','San Joaquín','Santa Ana','Sayausí','Sidcay','Sinincay','Tarqui','Turi','El Valle','Victoria del Portete'];
+const OUTSIDE = 'Santa Isabel';
+const parishValues = [...new Set(DATA.map(d=>canonical(d.parish)))].sort((a,b)=>a.localeCompare(b,'es'));
+const cuencaParishSet = new Set([...CUENCA_URBAN,...CUENCA_RURAL].map(norm));
+const dataParishSet = new Set(DATA.map(d=>norm(canonical(d.parish))));
+let currentPage=1, pageSize=14, mapLayer=null, mapReady=false, chartM2=null, chartPrice=null, chartTopo=null, chartServices=null, chartFrequency=null, chartZone=null, chartScatter=null, selectedFromMap='';
+const el=id=>document.getElementById(id);
+
+function populateParishSelect(){
+  const sel=el('parishFilter');
+  parishValues.forEach(p=>{const opt=document.createElement('option');opt.value=p;opt.textContent=p===OUTSIDE?'Santa Isabel — fuera del cantón Cuenca':p;sel.appendChild(opt);});
+  el('outsideCount').textContent=DATA.filter(d=>norm(d.parish)===norm(OUTSIDE)).length+' registros';
+  const chips=[...CUENCA_URBAN,...CUENCA_RURAL].filter(p=>dataParishSet.has(norm(p))).sort((a,b)=>a.localeCompare(b,'es'));
+  el('quickParishes').innerHTML=chips.map(p=>`<button class="parish-chip" data-parish="${p}">${p}</button>`).join('');
+  el('quickParishes').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>selectParish(b.dataset.parish)));
+}
+function nonParishFiltered(){
+  const zone=el('zoneFilter').value, services=el('servicesFilter').value, sewer=el('sewerFilter').value, topo=el('topoFilter').value, search=norm(el('searchFilter').value), maxPrice=+el('maxPrice').value, minArea=+el('minArea').value;
+  return DATA.filter(d=>{
+    if(zone && d.zone!==zone)return false;
+    if(services && norm(d.services)!==norm(services))return false;
+    if(sewer && norm(d.sewer)!==norm(sewer))return false;
+    if(topo && norm(d.topography)!==norm(topo))return false;
+    if(Number(d.price)>maxPrice)return false;
+    if(Number(d.area)<minArea)return false;
+    if(search && !norm(d.id).includes(search) && !norm(d.parish).includes(search))return false;
+    return true;
+  });
+}
+function filteredData(){
+  let list=nonParishFiltered();
+  const parish=el('parishFilter').value;
+  if(parish)list=list.filter(d=>norm(canonical(d.parish))===norm(parish));
+  return list;
+}
+function sortRank(items){
+  const pct=(value,arr,lower)=>{const vals=arr.filter(v=>Number.isFinite(+v)).map(Number).sort((a,b)=>a-b);if(vals.length<2)return 1;let less=0,equal=0;for(const x of vals){if(x<value)less++;else if(x===value)equal++;}const rank=(less+(equal-1)/2)/(vals.length-1);return lower?1-rank:rank;};
+  const prices=items.map(d=>d.priceM2), totals=items.map(d=>d.price), areas=items.map(d=>d.area);
+  return items.map(d=>{
+    const score=100*(.30*pct(d.priceM2,prices,true)+.20*pct(d.price,totals,true)+.15*pct(d.area,areas,false)+.15*(norm(d.services)==='SI'?1:0)+.10*(norm(d.sewer)==='SI'?1:0)+.10*(norm(d.topography)==='PLANO'?1:0));
+    return {...d,score};
+  });
+}
+function selectedItems(){return sortRank(filteredData());}
+function activeFilterDescription(){
+  const parish=el('parishFilter').value;
+  const zone=el('zoneFilter').value;
+  const services=el('servicesFilter').value;
+  const sewer=el('sewerFilter').value;
+  const topo=el('topoFilter').value;
+  const search=el('searchFilter').value.trim();
+  const maxPrice=Number(el('maxPrice').value),maxAllowed=Number(el('maxPrice').max);
+  const minArea=Number(el('minArea').value);
+  const parts=[
+    `Parroquia: ${parish ? (norm(parish)===norm(OUTSIDE)?'Santa Isabel (fuera del cantón Cuenca)':parish) : 'todas'}`,
+    `Zona: ${zone||'todas'}`,
+    `Servicios básicos: ${services ? (norm(services)==='SI'?'sí':'no') : 'todos'}`,
+    `Alcantarillado: ${sewer ? (norm(sewer)==='SI'?'sí':'no') : 'todos'}`,
+    `Topografía: ${topo||'todas'}`
+  ];
+  if(maxPrice<maxAllowed)parts.push(`Precio máximo: ${money(maxPrice)}`);
+  if(minArea>0)parts.push(`Superficie mínima: ${number(minArea)} m²`);
+  if(search)parts.push(`Búsqueda: “${search}”`);
+  return parts.join(' · ');
+}
+function updateSelectionContexts(items){
+  const n=items.length;
+  const title=n===0?'No hay terrenos que coincidan con los filtros':n===1?'1 terreno coincide con los filtros':`${number(n)} terrenos coinciden con los filtros`;
+  const detail=activeFilterDescription();
+  const count=`${number(n)} ${n===1?'registro':'registros'}`;
+  const titleEl=el('selectionTitle'),detailEl=el('selectionDetails'),countEl=el('selectionCount');
+  if(titleEl)titleEl.textContent=title;
+  if(detailEl)detailEl.textContent=detail;
+  if(countEl)countEl.textContent=count;
+  const stats=el('statsContext');
+  if(stats)stats.innerHTML=`<strong>Muestra estadística:</strong> ${title}. Todos los indicadores, correlaciones, el histograma, el polígono de frecuencia y el boxplot se calculan con esta misma selección. <br><strong>Filtros aplicados:</strong> ${escapeHtml(detail)}`;
+  const charts=el('chartsContext');
+  if(charts)charts.innerHTML=`<strong>Conjunto de los gráficos:</strong> ${title}. Todos los gráficos usan estos mismos registros; al elegir una parroquia, los gráficos “según parroquia” se limitan a esa parroquia. <br><strong>Filtros aplicados:</strong> ${escapeHtml(detail)}`;
+  const sample=`<strong>Muestra analizada:</strong> ${escapeHtml(title)} · ${escapeHtml(detail)}`;
+  document.querySelectorAll('.js-selection-scope').forEach(node=>{node.innerHTML=sample;});
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function updateRangeLabels(){el('maxPriceLabel').textContent=(+el('maxPrice').value>=1000000)?'Sin límite':money(+el('maxPrice').value);el('minAreaLabel').textContent=number(+el('minArea').value)+' m²';}
+function updateKpis(items){
+  el('kpiCount').textContent=number(items.length);
+  el('kpiMeanPrice').textContent=money(mean(items.map(d=>d.price)));
+  el('kpiMedianPrice').textContent=money(median(items.map(d=>d.price)));
+  el('kpiMedianM2').textContent=money2(median(items.map(d=>d.priceM2)));
+  el('kpiMeanArea').textContent=number(mean(items.map(d=>d.area)))+' m²';
+}
+function updateParishPanel(){
+  const p=el('parishFilter').value;
+  if(!p){el('selectedParishName').textContent='Todas las localidades';el('parishIntro').textContent='Selecciona un polígono del mapa o una parroquia en los filtros para explorar sus terrenos.';const all=filteredData();el('parishCount').textContent=all.length;el('parishM2').textContent=money2(median(all.map(d=>d.priceM2)));el('parishPrice').textContent=money(median(all.map(d=>d.price)));el('parishArea').textContent=number(median(all.map(d=>d.area)))+' m²';return;}
+  const items=nonParishFiltered().filter(d=>norm(canonical(d.parish))===norm(p));
+  el('selectedParishName').textContent=p;
+  if(norm(p)===norm(OUTSIDE)){
+    el('parishIntro').textContent='Esta localidad aparece en el Excel, pero corresponde al cantón Santa Isabel, separado del cantón Cuenca. Se muestra fuera del mapa municipal.';
+  }else if(!cuencaParishSet.has(norm(p))){el('parishIntro').textContent='La localidad está en la base, pero no se ha podido asociar con una parroquia del cantón Cuenca.';}
+  else {el('parishIntro').textContent=items.length?'Resumen de los terrenos que coinciden con los filtros actuales.':'Esta parroquia no tiene registros que coincidan con los filtros actuales.';}
+  el('parishCount').textContent=items.length;
+  el('parishM2').textContent=money2(median(items.map(d=>d.priceM2)));
+  el('parishPrice').textContent=money(median(items.map(d=>d.price)));
+  el('parishArea').textContent=number(median(items.map(d=>d.area)))+' m²';
+}
+function updateCharts(){
+  const current=selectedItems(),arr=current;
+  const groups={};arr.forEach(d=>{const p=canonical(d.parish);(groups[p]??=[]).push(d);});
+  const selectedParish=el('parishFilter').value;
+  const names=Object.keys(groups).filter(p=>norm(p)!==norm(OUTSIDE)||norm(selectedParish)===norm(OUTSIDE)).sort((a,b)=>a.localeCompare(b,'es'));
+  const medM2=names.map(p=>median(groups[p].map(d=>d.priceM2))||0);
+  const medP=names.map(p=>median(groups[p].map(d=>d.price))||0);
+  [chartM2,chartPrice,chartTopo,chartServices,chartZone,chartScatter].forEach(c=>{if(c)c.destroy();});
+  const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.money?money2(c.raw):number(c.raw))}}}};
+  chartM2=new Chart(el('chartM2'),{type:'bar',data:{labels:names,datasets:[{label:'Mediana por m²',data:medM2,backgroundColor:'#1c2d51',borderRadius:7}]},options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{callback:v=>'$'+v}},y:{grid:{display:false}}}}});
+  chartPrice=new Chart(el('chartPrice'),{type:'bar',data:{labels:names,datasets:[{label:'Mediana del precio',data:medP,backgroundColor:'#a41916',borderRadius:7,money:true}]},options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{callback:v=>'$'+Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v)}},y:{grid:{display:false}}}}});
+  const topoLabels=['Plano','Irregular'];const topoData=topoLabels.map(t=>arr.filter(d=>norm(d.topography)===norm(t)).length);
+  chartTopo=new Chart(el('chartTopo'),{type:'doughnut',data:{labels:topoLabels,datasets:[{data:topoData,backgroundColor:['#1c2d51','#a41916'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+  const svcLabels=['Con servicios','Sin servicios','Con alcantarillado','Sin alcantarillado'];const svcData=[arr.filter(d=>norm(d.services)==='SI').length,arr.filter(d=>norm(d.services)==='NO').length,arr.filter(d=>norm(d.sewer)==='SI').length,arr.filter(d=>norm(d.sewer)==='NO').length];
+  chartServices=new Chart(el('chartServices'),{type:'bar',data:{labels:svcLabels,datasets:[{label:'Terrenos',data:svcData,backgroundColor:['#1c2d51','#a41916','#6f6f6f','#c7c7c7'],borderRadius:7}]},options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true},y:{grid:{display:false}}}}});
+  const zoneLabels=['Rural','Urbano'],zoneData=zoneLabels.map(z=>current.filter(d=>norm(d.zone)===norm(z)).length);
+  chartZone=new Chart(el('chartZone'),{type:'doughnut',data:{labels:zoneLabels,datasets:[{data:zoneData,backgroundColor:['#1c2d51','#a41916'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+  const scatterSets=['Rural','Urbano'].map((z,i)=>({label:z,data:current.filter(d=>norm(d.zone)===norm(z)).map(d=>({x:d.area,y:d.price,id:d.id,parish:d.parish,priceM2:d.priceM2})),backgroundColor:i===0?'rgba(28,45,81,.72)':'rgba(164,25,22,.72)',pointRadius:4,pointHoverRadius:7}));
+  chartScatter=new Chart(el('chartScatter'),{type:'scatter',data:{datasets:scatterSets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:c=>`Terreno ID ${c[0]?.raw?.id??''}`,label:c=>[`${c.raw.parish} · ${c.dataset.label}`,`Superficie: ${number(c.raw.x)} m²`,`Precio: ${money(c.raw.y)}`,`Precio/m²: ${money2(c.raw.priceM2)}`]}}},scales:{x:{title:{display:true,text:'Superficie (m²)'},beginAtZero:true,ticks:{callback:v=>Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v)}},y:{title:{display:true,text:'Precio total (USD)'},beginAtZero:true,ticks:{callback:v=>'$'+Intl.NumberFormat('es-EC',{notation:'compact',maximumFractionDigits:1}).format(v)}}}}});
+}
+function renderRanking(items){
+  const sorted=[...items].sort((a,b)=>b.score-a.score).slice(0,8);
+  el('rankBody').innerHTML=sorted.map((d,i)=>`<tr><td>${i+1}</td><td><b>${d.id}</b></td><td>${d.parish}</td><td>${money(d.price)}</td><td>${number(d.area)} m²</td><td>${money2(d.priceM2)}</td><td><span class="score">${d.score.toFixed(1)}</span></td></tr>`).join('')||'<tr><td colspan="7">No hay registros con esos filtros.</td></tr>';
+}
+function renderTable(items){
+  const sort=el('sortBy').value;let sorted=[...items];
+  if(sort==='score')sorted.sort((a,b)=>b.score-a.score);else if(sort==='priceM2')sorted.sort((a,b)=>a.priceM2-b.priceM2);else if(sort==='price')sorted.sort((a,b)=>a.price-b.price);else if(sort==='area')sorted.sort((a,b)=>b.area-a.area);else sorted.sort((a,b)=>a.id-b.id);
+  const total=sorted.length;const pages=Math.max(1,Math.ceil(total/pageSize));currentPage=Math.min(currentPage,pages);const start=(currentPage-1)*pageSize;const pageRows=sorted.slice(start,start+pageSize);
+  el('dataBody').innerHTML=pageRows.map(d=>`<tr><td><b>${d.id}</b></td><td>${d.parish}</td><td>${d.zone}</td><td>${number(d.area)} m²</td><td>${money(d.price)}</td><td>${money2(d.priceM2)}</td><td>${norm(d.services)==='SI'?'<span class="tag good">Sí</span>':'<span class="tag warn">No</span>'}</td><td>${norm(d.sewer)==='SI'?'<span class="tag good">Sí</span>':'<span class="tag warn">No</span>'}</td><td>${d.topography}</td></tr>`).join('');
+  el('noData').style.display=total?'none':'block';el('tableTotal').textContent=number(total)+' registros';el('pageInfo').textContent=total?`${start+1}–${Math.min(start+pageSize,total)} de ${total}`:'0 registros';el('prevPage').disabled=currentPage<=1;el('nextPage').disabled=currentPage>=pages;
+}
+function updateMapStyles(){if(!mapLayer)return;const baseFiltered=nonParishFiltered();mapLayer.eachLayer(layer=>{const p=layer.feature.properties.__parishName;const count=baseFiltered.filter(d=>norm(canonical(d.parish))===norm(p)).length;const selected=el('parishFilter').value && norm(el('parishFilter').value)===norm(p);layer.setStyle({color:selected?'#f59e0b':'#ffffff',weight:selected?3:1.2,fillColor:count===0?'#d9e4f1':count<10?'#9fc7eb':count<25?'#5c9cdb':'#2563eb',fillOpacity:selected?.82:.64});});}
+function selectParish(p){el('parishFilter').value=p;currentPage=1;applyFilters();if(mapReady && mapLayer){updateMapStyles();const layerFound=[];mapLayer.eachLayer(l=>{if(norm(l.feature.properties.__parishName)===norm(p))layerFound.push(l);});if(layerFound[0] && map){try{map.fitBounds(layerFound[0].getBounds(),{maxZoom:12,padding:[20,20]});}catch(e){}}}}
+function applyFilters(){currentPage=1;updateRangeLabels();const items=selectedItems();updateSelectionContexts(items);updateKpis(items);updateParishPanel();updateCharts();updateDescriptiveStatistics(items);renderRanking(items);renderTable(items);updateMapStyles();document.querySelectorAll('.parish-chip').forEach(b=>b.classList.toggle('active',norm(b.dataset.parish)===norm(el('parishFilter').value)));}
+
+let map;
+function featureName(feature){const p=feature.properties||{};const candidates=['parroquia','DPA_DESPAR','PARROQUIA','NOMBRE','name','NAME','parish','Parroquia'];for(const k of candidates){if(p[k])return canonical(p[k]);}for(const [k,v] of Object.entries(p)){if(/parroq/i.test(k)&&v)return canonical(v);}return canonical(p.NAME_3||p.NOM_PAR||p.nom_par||'Parroquia sin nombre');}
+function attachFeatureCollection(fc,kind){if(!fc||!Array.isArray(fc.features))return null;const keep=fc.features.map(f=>{const name=featureName(f);f.properties=f.properties||{};f.properties.__parishName=name;f.properties.__source=kind;return f;}).filter(f=>f.properties.__parishName && f.geometry);return {type:'FeatureCollection',features:keep};}
+async function loadBoundaries(){
+  const status=el('mapStatus');
+  const ruralUrl='https://services7.arcgis.com/iFGeGXTAJXnjq0YN/ArcGIS/rest/services/Parroquias_del_Ecuador/FeatureServer/0/query?where=DPA_CANTON%3D%270101%27&outFields=DPA_DESPAR%2CDPA_CANTON%2CDPA_DESCAN%2CDPA_PARROQ%2CDPA_DESPRO%2CDPA_PROVIN&returnGeometry=true&outSR=4326&f=geojson';
+  const urbanUrl='https://raw.githubusercontent.com/wf-farez/poblacion-cuenca/main/raw/parraquias_urbanas.geojson';
+  const results=await Promise.allSettled([fetch(ruralUrl).then(r=>{if(!r.ok)throw new Error('No se pudo descargar la capa rural');return r.json();}),fetch(urbanUrl).then(r=>{if(!r.ok)throw new Error('No se pudo descargar la capa urbana');return r.json();})]);
+  const features=[];let sources=0;
+  if(results[0].status==='fulfilled' && results[0].value.features){const f=attachFeatureCollection(results[0].value,'rural');if(f){features.push(...f.features);sources++;}}
+  if(results[1].status==='fulfilled' && results[1].value.features){const f=attachFeatureCollection(results[1].value,'urbana');if(f){features.push(...f.features);sources++;}}
+  if(features.length){const geo={type:'FeatureCollection',features};mapLayer=L.geoJSON(geo,{style:f=>{const n=f.properties.__parishName;const count=DATA.filter(d=>norm(canonical(d.parish))===norm(n)).length;return{color:'#ffffff',weight:1.2,fillColor:count===0?'#d9e4f1':count<10?'#9fc7eb':count<25?'#5c9cdb':'#2563eb',fillOpacity:.64};},onEachFeature:(feature,layer)=>{const name=feature.properties.__parishName;const count=DATA.filter(d=>norm(canonical(d.parish))===norm(name)).length;layer.bindTooltip(`${name} · ${count} terrenos`,{sticky:true,className:'parish-tip'});layer.on({click:()=>{selectParish(name);layer.bindPopup(`<b>${name}</b><br>${count} terrenos en la base`).openPopup();},mouseover:()=>layer.setStyle({weight:2.5,color:'#12345a',fillOpacity:.82}),mouseout:()=>updateMapStyles()});}}).addTo(map);
+    try{map.fitBounds(mapLayer.getBounds(),{padding:[18,18]});}catch(e){};mapReady=true;el('mapCount').textContent=`${features.length} polígonos cargados`;updateMapStyles();
+    if(sources<2){status.style.display='block';status.textContent='Se cargó solo una de las dos capas geográficas. Algunas parroquias podrían no aparecer; revisa la conexión y recarga la página.';}
+  }else{status.style.display='block';status.textContent='No fue posible obtener los límites desde los servicios geográficos externos. El resto del dashboard funciona; revisa la conexión a Internet o vuelve a cargar.';el('mapCount').textContent='Límites no disponibles';}
+}
+
+function init(){
+  populateParishSelect();
+  el('maxPrice').max=Math.ceil(Math.max(...DATA.map(d=>d.price))/5000)*5000;el('maxPrice').value=el('maxPrice').max;updateRangeLabels();
+  map=L.map('map',{scrollWheelZoom:true}).setView([-2.91,-79.02],10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  loadBoundaries();
+  ['parishFilter','zoneFilter','servicesFilter','sewerFilter','topoFilter','sortBy'].forEach(id=>el(id).addEventListener('change',applyFilters));
+  el('frequencyVariable').addEventListener('change',()=>updateDescriptiveStatistics(selectedItems()));
+  ['searchFilter','maxPrice','minArea'].forEach(id=>el(id).addEventListener(id==='searchFilter'?'input':'input',()=>{updateRangeLabels();applyFilters();}));
+  el('applyBtn').addEventListener('click',applyFilters);el('resetBtn').addEventListener('click',()=>{['parishFilter','zoneFilter','servicesFilter','sewerFilter','topoFilter','searchFilter'].forEach(id=>el(id).value='');el('maxPrice').value=el('maxPrice').max;el('minArea').value=0;applyFilters();if(mapLayer)map.fitBounds(mapLayer.getBounds(),{padding:[18,18]});});
+  el('outsideBtn').addEventListener('click',()=>selectParish(OUTSIDE));el('prevPage').addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable(selectedItems());}});el('nextPage').addEventListener('click',()=>{currentPage++;renderTable(selectedItems());});
+  el('embedBtn').addEventListener('click',async()=>{const code=`<iframe src="${location.href}" title="Mapa interactivo de terrenos de Cuenca" style="width:100%;height:850px;border:0;border-radius:16px" loading="lazy"></iframe>`;el('embedCode').style.display='block';el('embedCode').textContent=code;try{await navigator.clipboard.writeText(code);el('embedBtn').textContent='Código copiado';}catch(e){el('embedBtn').textContent='Selecciona y copia el código mostrado';}});
+  applyFilters();window.addEventListener('resize',()=>{if(map)setTimeout(()=>map.invalidateSize(),120);});
+}
+if(typeof L==='undefined'||typeof Chart==='undefined'){
+  el('mapStatus').style.display='block';el('mapStatus').textContent='No se pudieron cargar Leaflet o Chart.js. Verifica la conexión a Internet y recarga la página.';
+}else init();
+</script>
+</body>
+</html>
